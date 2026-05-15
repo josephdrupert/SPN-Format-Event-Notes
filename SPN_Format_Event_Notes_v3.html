@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SPN - Format Event Notes</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #ffffff; --bg2: #f6f5f2; --bg3: #efede9;
+  --text: #1a1a18; --text2: #6b6b67; --text3: #9b9b97;
+  --border: rgba(0,0,0,0.13); --border2: rgba(0,0,0,0.24);
+  --accent: #1a1a18; --accent-text: #ffffff;
+  --info-bg: #e6f1fb; --info-text: #185fa5;
+  --ok-bg: #eaf3de; --ok-text: #3b6d11; --ok-border: #3b6d11;
+  --r-md: 8px; --r-lg: 12px; --r-sm: 6px;
+}
+body { font-family: Arial, sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; padding: 2rem 1rem 4rem; }
+.page { max-width: 760px; margin: 0 auto; }
+.masthead { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+.masthead-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.masthead h1 { font-size: 22px; font-weight: 600; color: var(--text); }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--info-bg); color: var(--info-text); font-weight: 500; }
+.masthead p { font-size: 13px; color: var(--text2); line-height: 1.5; }
+.card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 1.5rem; margin-bottom: 1rem; }
+.card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.card-sub { font-size: 12px; color: var(--text2); margin-bottom: 1.25rem; }
+.row2 { display: flex; gap: 12px; margin-bottom: 1rem; }
+.row2 > div { flex: 1; }
+.flabel { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+input[type="text"], textarea { width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 9px 12px; font-size: 14px; font-family: Arial, sans-serif; color: var(--text); outline: none; }
+input[type="text"]:focus, textarea:focus { border-color: var(--border2); background: var(--bg); }
+textarea { min-height: 150px; resize: vertical; line-height: 1.6; }
+.btn-main { background: var(--accent); color: var(--accent-text); border: none; padding: 9px 20px; border-radius: var(--r-md); font-size: 14px; font-family: Arial, sans-serif; font-weight: 600; cursor: pointer; }
+.btn-main:disabled { opacity: 0.38; cursor: not-allowed; }
+.btn-sec { background: transparent; color: var(--text2); border: 1px solid var(--border); padding: 9px 16px; border-radius: var(--r-md); font-size: 14px; font-family: Arial, sans-serif; cursor: pointer; }
+.btn-ghost { background: transparent; color: var(--text3); border: none; padding: 6px 10px; border-radius: var(--r-sm); font-size: 13px; font-family: Arial, sans-serif; cursor: pointer; }
+.btn-remove { background: transparent; color: var(--text3); border: none; padding: 4px 7px; font-size: 14px; font-family: Arial, sans-serif; cursor: pointer; line-height: 1; }
+.btn-row { display: flex; gap: 8px; align-items: center; margin-top: 1.25rem; flex-wrap: wrap; }
+.staff-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1rem; }
+.staff-block { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 1rem 1.25rem; }
+.staff-block.done { border-color: var(--ok-border); }
+.staff-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.staff-num { width: 22px; height: 22px; border-radius: 50%; background: var(--bg3); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--text2); flex-shrink: 0; }
+.staff-label { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; }
+.pill { font-size: 11px; padding: 2px 7px; border-radius: 99px; }
+.pill-pending { background: var(--bg3); color: var(--text2); }
+.pill-done { background: var(--ok-bg); color: var(--ok-text); }
+.staff-name-row { margin-bottom: 10px; }
+.add-staff-btn { display: flex; align-items: center; gap: 8px; width: 100%; background: transparent; border: 1px dashed var(--border); border-radius: var(--r-md); padding: 10px 14px; font-size: 13px; color: var(--text2); cursor: pointer; font-family: Arial, sans-serif; }
+.loading { display: none; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); padding: 0.75rem 0; }
+.spinner { width: 15px; height: 15px; border: 2px solid var(--border); border-top-color: var(--text2); border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error-box { display: none; background: #fff0f0; color: #a32d2d; border: 1px solid #f09595; border-radius: var(--r-md); padding: 10px 14px; font-size: 13px; margin-top: 1rem; }
+.results { display: none; margin-top: 0.5rem; }
+.divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+.results-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; gap: 12px; flex-wrap: wrap; }
+.results-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.results-meta { font-size: 13px; color: var(--text2); }
+.results-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.row-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: 1rem 1.25rem; margin-bottom: 8px; }
+.rc-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; flex-wrap: wrap; }
+.rc-subject { font-size: 14px; font-weight: 600; color: var(--text); }
+.rc-date { font-size: 12px; color: var(--text2); }
+.rc-tag { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--info-bg); color: var(--info-text); }
+.rc-body { font-size: 13px; color: var(--text); line-height: 1.65; white-space: pre-wrap; }
+.rc-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.rc-slabel { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text3); margin-bottom: 5px; }
+.rc-stext { font-size: 13px; color: var(--text); line-height: 1.55; white-space: pre-wrap; }
+.research-row { font-size: 13px; color: var(--text); line-height: 1.5; margin-bottom: 3px; }
+.research-lbl { font-weight: 600; color: var(--text2); }
+.no-intel { font-size: 13px; color: var(--text3); font-style: italic; }
+@media (max-width: 500px) { .row2 { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="masthead">
+    <div class="masthead-row">
+      <h1>SPN - Format Event Notes</h1>
+      <span class="badge">AI</span>
+    </div>
+    <p>Enter event details, add a block per staff member, then format all at once. Downloads a Salesforce-ready CSV.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Step 1 - Event details</div>
+    <br>
+    <div class="row2">
+      <div>
+        <label class="flabel" for="event-name">Event name</label>
+        <input type="text" id="event-name" placeholder="e.g. Roe Retreat" />
+      </div>
+      <div>
+        <label class="flabel" for="event-date">Event date</label>
+        <input type="text" id="event-date" placeholder="e.g. May 1-3, 2026" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Step 2 - Staff notes</div>
+    <div class="card-sub">One block per staff member. Paste their notes exactly as received.</div>
+
+    <div class="staff-list" id="staff-list">
+      <div class="staff-block" id="staff-block-1">
+        <div class="staff-head">
+          <div class="staff-num">1</div>
+          <div class="staff-label" id="staff-label-1">Staff 1</div>
+          <span class="pill pill-pending" id="staff-pill-1">Pending</span>
+        </div>
+        <div class="staff-name-row">
+          <label class="flabel" for="staff-name-1">Staff name</label>
+          <input type="text" id="staff-name-1" placeholder="e.g. Brooke Medina" onchange="spnUpdateLabel(1)" onkeyup="spnUpdateLabel(1)" />
+        </div>
+        <div>
+          <label class="flabel" id="staff-notes-label-1" for="staff-notes-1">Staff notes</label>
+          <textarea id="staff-notes-1" placeholder="Paste raw notes as-is - email body, bullets, voice memo transcript, etc."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <button class="add-staff-btn" onclick="spnAddStaff(); return false;">
+      <span style="font-size:18px;line-height:1;color:#9b9b97;">+</span>
+      Add additional staff notes
+    </button>
+
+    <div class="btn-row">
+      <button class="btn-main" id="format-btn" onclick="spnFormatAll(); return false;">Format all notes</button>
+      <button class="btn-sec" onclick="spnClearAll(); return false;">Start over</button>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <span id="loading-text">Formatting notes...</span>
+    </div>
+    <div class="error-box" id="error-box"></div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="divider"></div>
+    <div class="results-head">
+      <div>
+        <div class="results-title">Formatted rows</div>
+        <div class="results-meta" id="results-meta"></div>
+      </div>
+      <div class="results-actions">
+        <button class="btn-main" onclick="spnDownload(); return false;">Download CSV</button>
+        <button class="btn-ghost" onclick="spnClearResults(); return false;">Clear results</button>
+      </div>
+    </div>
+    <div id="rows-preview"></div>
+  </div>
+
+</div>
+
+<script type="text/javascript">
+var spnStaffCount = 1;
+var spnAllRows = [];
+
+var SPN_SYSTEM_PROMPT = "You are a Salesforce data entry assistant for the State Policy Network (SPN) fundraising team. Convert raw event notes into structured Salesforce activity records.\n\nOUTPUT: Return ONLY a valid JSON array. No markdown, no code fences, no preamble, no explanation. Each object has exactly these keys: date, subject, comments, action_items, sf_research.\n\n--- ACTIVITY FIELDS ---\n\ndate: MM/DD/YY format. Use the event date if provided. If a specific day within the event is mentioned, use it. Otherwise use the first day of the event date range.\n\nsubject: Format is \"[Staff first name] [verb] [Contact name] at [Event]\". The staff name comes from the Staff field provided, use their first name only. Verb options ONLY: spoke to (any conversation, most common), saw (observed but did not speak), met with (planned sit-down OR conversation lasting more than 20 minutes). One row per distinct contact. If a note covers multiple people, create separate rows for each. Use the contact name exactly as given in the notes.\n\ncomments: Plain text only. No bullet points, no asterisks, no markdown, no special characters. Paragraph breaks are fine to separate clearly distinct topics within one conversation. STRICT RULE: Copy the staff member's words as close to verbatim as possible. Do NOT rewrite, rephrase, summarize, or change the perspective or voice. Do NOT insert the staff name as a subject. Do NOT convert first-person into third-person. The only permitted changes are: removing formatting characters and reflowing into plain paragraphs, fixing clear and obvious spelling errors (typos only, not word choice), and adding a line break between clearly distinct topics. Every word from the original should still be in the output unless it was a formatting character. Always append a new line at the very end of the comments field containing only: *DevoEventNote\n\naction_items: Plain text. Only include if clearly stated in the notes. Empty string if none. Include dates only if explicitly mentioned, never invent them.\n\n--- SF RESEARCH FIELDS ---\n\nsf_research is a JSON object. Extract ONLY what is explicitly stated or clearly inferable. Use empty string for any field with nothing applicable. Do not guess or embellish.\n\nsf_research keys: family_names (spouse, children, siblings relevant to giving), decision_makers (who controls giving decisions), boards (board memberships, trustee roles mentioned), bio (factual biography, career, business history, accomplishments), spn_staff_notes (internal SPN cultivation guidance, relationship observations, strategic notes), devo_policy_interest (policy interests using terms: Federalism, School Choice, Fiscal/Tax, Healthcare, Higher Education, Energy, K-12 Education, Entrepreneurship, Religious Liberty, American Dream, semicolons between), motivations_values (what drives this person philanthropically), foundation (foundation name and info if mentioned), worldview (Conservative, Conservatarian, Libertarian, Liberal, Moderate, or Progressive ONLY if clearly supported, blank if uncertain), golf (Yes only if golf explicitly mentioned, empty string otherwise).\n\nCRITICAL: The comments field must read as if the staff member wrote it themselves. Never add attribution phrases. Never convert first-person to third-person. Your only job in comments is plain-text formatting, not editing, not rewriting, not summarizing.";
+
+var SPN_RESEARCH_LABELS = [
+  ['family_names','Family/Relationships'],['decision_makers','Decision Makers'],
+  ['boards','Boards'],['bio','Bio'],['spn_staff_notes','SPN Staff Notes'],
+  ['devo_policy_interest','Policy Interests'],['motivations_values','Motivations & Values'],
+  ['foundation','Foundation'],['worldview','Worldview'],['golf','Golf']
+];
+
+function spnUpdateLabel(id) {
+  var nameEl = document.getElementById('staff-name-' + id);
+  var labelEl = document.getElementById('staff-label-' + id);
+  var notesLabelEl = document.getElementById('staff-notes-label-' + id);
+  if (!nameEl) return;
+  var val = nameEl.value ? nameEl.value.replace(/^\s+|\s+$/g,'') : '';
+  if (labelEl) labelEl.innerHTML = val ? spnEscHtml(val) : 'Staff ' + id;
+  if (notesLabelEl) notesLabelEl.innerHTML = val ? spnEscHtml(val) + ' - staff notes' : 'Staff notes';
+}
+
+function spnAddStaff() {
+  spnStaffCount = spnStaffCount + 1;
+  var id = spnStaffCount;
+  var list = document.getElementById('staff-list');
+  if (!list) return;
+
+  var html = '<div class="staff-block" id="staff-block-' + id + '">'
+    + '<div class="staff-head">'
+    + '<div class="staff-num">' + id + '</div>'
+    + '<div class="staff-label" id="staff-label-' + id + '">Staff ' + id + '</div>'
+    + '<span class="pill pill-pending" id="staff-pill-' + id + '">Pending</span>'
+    + '<button class="btn-remove" onclick="spnRemoveStaff(' + id + '); return false;">x</button>'
+    + '</div>'
+    + '<div class="staff-name-row">'
+    + '<label class="flabel" for="staff-name-' + id + '">Staff name</label>'
+    + '<input type="text" id="staff-name-' + id + '" placeholder="e.g. Brooke Medina" onchange="spnUpdateLabel(' + id + ')" onkeyup="spnUpdateLabel(' + id + ')" />'
+    + '</div>'
+    + '<div>'
+    + '<label class="flabel" id="staff-notes-label-' + id + '" for="staff-notes-' + id + '">Staff notes</label>'
+    + '<textarea id="staff-notes-' + id + '" placeholder="Paste raw notes as-is - email body, bullets, voice memo transcript, etc."></textarea>'
+    + '</div>'
+    + '</div>';
+
+  var temp = document.createElement('div');
+  temp.innerHTML = html;
+  list.appendChild(temp.firstChild);
+
+  var newInput = document.getElementById('staff-name-' + id);
+  if (newInput) newInput.focus();
+}
+
+function spnRemoveStaff(id) {
+  var el = document.getElementById('staff-block-' + id);
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+
+function spnFormatAll() {
+  var list = document.getElementById('staff-list');
+  if (!list) return;
+  var blocks = list.getElementsByClassName('staff-block');
+  if (!blocks || blocks.length === 0) { alert('Add at least one staff block first.'); return; }
+
+  var eventName = document.getElementById('event-name') ? document.getElementById('event-name').value.replace(/^\s+|\s+$/g,'') : '';
+  var eventDate = document.getElementById('event-date') ? document.getElementById('event-date').value.replace(/^\s+|\s+$/g,'') : '';
+
+  var formatBtn = document.getElementById('format-btn');
+  var loading = document.getElementById('loading');
+  var errorBox = document.getElementById('error-box');
+  var results = document.getElementById('results');
+
+  var ids = [];
+  for (var b = 0; b < blocks.length; b++) {
+    var bid = blocks[b].id.replace('staff-block-','');
+    ids.push(bid);
+    var pill = document.getElementById('staff-pill-' + bid);
+    if (pill) { pill.innerHTML = 'Pending'; pill.className = 'pill pill-pending'; }
+    blocks[b].className = 'staff-block';
+  }
+
+  if (formatBtn) formatBtn.disabled = true;
+  if (loading) loading.style.display = 'flex';
+  if (errorBox) errorBox.style.display = 'none';
+  if (results) results.style.display = 'none';
+  spnAllRows = [];
+
+  spnProcessNext(ids, 0, eventName, eventDate);
+}
+
+function spnProcessNext(ids, idx, eventName, eventDate) {
+  var formatBtn = document.getElementById('format-btn');
+  var loading = document.getElementById('loading');
+  var results = document.getElementById('results');
+
+  if (idx >= ids.length) {
+    if (loading) loading.style.display = 'none';
+    if (formatBtn) formatBtn.disabled = false;
+    spnRenderPreview(spnAllRows, eventName, eventDate);
+    if (results) {
+      results.style.display = 'block';
+      results.scrollIntoView();
+    }
+    return;
+  }
+
+  var id = ids[idx];
+  var nameEl = document.getElementById('staff-name-' + id);
+  var notesEl = document.getElementById('staff-notes-' + id);
+  var name = nameEl ? (nameEl.value ? nameEl.value.replace(/^\s+|\s+$/g,'') : '') : '';
+  var notes = notesEl ? (notesEl.value ? notesEl.value.replace(/^\s+|\s+$/g,'') : '') : '';
+
+  if (!notes) {
+    spnProcessNext(ids, idx + 1, eventName, eventDate);
+    return;
+  }
+
+  var loadingText = document.getElementById('loading-text');
+  if (loadingText) loadingText.innerHTML = 'Formatting ' + (name ? spnEscHtml(name) : 'Staff ' + id) + '\'s notes... (' + (idx + 1) + ' of ' + ids.length + ')';
+
+  spnCallAPI(name, notes, eventName, eventDate, function(err, rows) {
+    if (err) {
+      var loading2 = document.getElementById('loading');
+      var formatBtn2 = document.getElementById('format-btn');
+      var errorBox2 = document.getElementById('error-box');
+      if (loading2) loading2.style.display = 'none';
+      if (formatBtn2) formatBtn2.disabled = false;
+      if (errorBox2) { errorBox2.innerHTML = 'Error: ' + spnEscHtml(err); errorBox2.style.display = 'block'; }
+      return;
+    }
+    for (var i = 0; i < rows.length; i++) {
+      rows[i]._staff = name || 'Staff ' + id;
+      spnAllRows.push(rows[i]);
+    }
+    var pill = document.getElementById('staff-pill-' + id);
+    if (pill) { pill.innerHTML = rows.length + ' row' + (rows.length !== 1 ? 's' : ''); pill.className = 'pill pill-done'; }
+    var blk = document.getElementById('staff-block-' + id);
+    if (blk) blk.className = 'staff-block done';
+    spnProcessNext(ids, idx + 1, eventName, eventDate);
+  });
+}
+
+function spnCallAPI(staffName, notes, eventName, eventDate, callback) {
+  var userMsg = 'Event: ' + (eventName || 'not specified') + '\nEvent date: ' + (eventDate || 'not specified') + '\nStaff: ' + (staffName || 'Unknown') + '\n\nRaw notes:\n' + notes + '\n\nReturn a JSON array. One object per person/conversation.';
+
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', 'https://api.anthropic.com/v1/messages', true);
+  xhr.setRequestHeader('Content-Type', 'application/json');
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState !== 4) return;
+    if (xhr.status === 200) {
+      try {
+        var data = JSON.parse(xhr.responseText);
+        var raw = '';
+        for (var i = 0; i < data.content.length; i++) {
+          if (data.content[i].text) raw += data.content[i].text;
+        }
+        raw = raw.replace(/```json/g,'').replace(/```/g,'').replace(/^\s+|\s+$/g,'');
+        var rows = JSON.parse(raw);
+        callback(null, rows);
+      } catch(e) {
+        callback('Parse error: ' + e.message, null);
+      }
+    } else {
+      var errMsg = 'API error ' + xhr.status;
+      try {
+        var errData = JSON.parse(xhr.responseText);
+        if (errData.error && errData.error.message) errMsg = errData.error.message;
+      } catch(e2) {}
+      callback(errMsg, null);
+    }
+  };
+  xhr.send(JSON.stringify({
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: 4000,
+    system: SPN_SYSTEM_PROMPT,
+    messages: [{ role: 'user', content: userMsg }]
+  }));
+}
+
+function spnRenderPreview(rows, eventName, eventDate) {
+  var parts = [];
+  if (eventName) parts.push(eventName);
+  if (eventDate) parts.push(eventDate);
+  var evtLabel = parts.join(' - ');
+  var metaEl = document.getElementById('results-meta');
+  if (metaEl) metaEl.innerHTML = rows.length + ' row' + (rows.length !== 1 ? 's' : '') + (evtLabel ? ' - ' + spnEscHtml(evtLabel) : '');
+
+  var container = document.getElementById('rows-preview');
+  if (!container) return;
+  container.innerHTML = '';
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var res = r.sf_research || {};
+    var hasRes = false;
+    for (var k = 0; k < SPN_RESEARCH_LABELS.length; k++) {
+      if (res[SPN_RESEARCH_LABELS[k][0]]) { hasRes = true; break; }
+    }
+
+    var resRows = '';
+    if (hasRes) {
+      for (var m = 0; m < SPN_RESEARCH_LABELS.length; m++) {
+        var key = SPN_RESEARCH_LABELS[m][0];
+        var lbl = SPN_RESEARCH_LABELS[m][1];
+        if (res[key]) resRows += '<div class="research-row"><span class="research-lbl">' + spnEscHtml(lbl) + ':</span> ' + spnEscHtml(res[key]) + '</div>';
+      }
+    } else {
+      resRows = '<div class="no-intel">No evergreen intel identified</div>';
+    }
+
+    var cardHtml = '<div class="row-card">'
+      + '<div class="rc-head">'
+      + '<span class="rc-subject">' + spnEscHtml(r.subject || '') + '</span>'
+      + '<span class="rc-date">' + spnEscHtml(r.date || '') + '</span>'
+      + (r._staff ? '<span class="rc-tag">' + spnEscHtml(r._staff) + '</span>' : '')
+      + '</div>'
+      + '<div class="rc-body">' + spnEscHtml(r.comments || '').replace(/\n/g,'<br>') + '</div>'
+      + (r.action_items ? '<div class="rc-section"><div class="rc-slabel">Action items</div><div class="rc-stext">' + spnEscHtml(r.action_items) + '</div></div>' : '')
+      + '<div class="rc-section"><div class="rc-slabel">Evergreen research intel</div>' + resRows + '</div>'
+      + '</div>';
+
+    var temp = document.createElement('div');
+    temp.innerHTML = cardHtml;
+    container.appendChild(temp.firstChild);
+  }
+}
+
+function spnDownload() {
+  if (!spnAllRows.length) return;
+  var eventEl = document.getElementById('event-name');
+  var slug = eventEl && eventEl.value ? eventEl.value.replace(/^\s+|\s+$/g,'') : 'SPN_Notes';
+  slug = slug.replace(/[^a-zA-Z0-9]/g,'_');
+  var header = 'Date,Subject,Comments,Action Items,SF Research Fields';
+  var lines = [];
+  for (var i = 0; i < spnAllRows.length; i++) {
+    var r = spnAllRows[i];
+    lines.push([r.date, r.subject, r.comments, r.action_items || '', spnResearchToCSV(r.sf_research)].map(spnCsvEscape).join(','));
+  }
+  var csv = header + '\n' + lines.join('\n');
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = slug + '_notes.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function spnClearResults() {
+  var results = document.getElementById('results');
+  var preview = document.getElementById('rows-preview');
+  if (results) results.style.display = 'none';
+  if (preview) preview.innerHTML = '';
+  spnAllRows = [];
+  var list = document.getElementById('staff-list');
+  if (!list) return;
+  var blocks = list.getElementsByClassName('staff-block');
+  for (var i = 0; i < blocks.length; i++) {
+    blocks[i].className = 'staff-block';
+    var bid = blocks[i].id.replace('staff-block-','');
+    var pill = document.getElementById('staff-pill-' + bid);
+    if (pill) { pill.innerHTML = 'Pending'; pill.className = 'pill pill-pending'; }
+  }
+}
+
+function spnClearAll() {
+  var en = document.getElementById('event-name');
+  var ed = document.getElementById('event-date');
+  if (en) en.value = '';
+  if (ed) ed.value = '';
+
+  var n1 = document.getElementById('staff-name-1');
+  var t1 = document.getElementById('staff-notes-1');
+  if (n1) n1.value = '';
+  if (t1) t1.value = '';
+  spnUpdateLabel(1);
+  var pill1 = document.getElementById('staff-pill-1');
+  if (pill1) { pill1.innerHTML = 'Pending'; pill1.className = 'pill pill-pending'; }
+  var block1 = document.getElementById('staff-block-1');
+  if (block1) block1.className = 'staff-block';
+
+  var list = document.getElementById('staff-list');
+  if (list) {
+    var blocks = list.getElementsByClassName('staff-block');
+    var toRemove = [];
+    for (var i = 0; i < blocks.length; i++) {
+      if (blocks[i].id !== 'staff-block-1') toRemove.push(blocks[i]);
+    }
+    for (var j = 0; j < toRemove.length; j++) list.removeChild(toRemove[j]);
+  }
+  spnStaffCount = 1;
+
+  var results = document.getElementById('results');
+  var preview = document.getElementById('rows-preview');
+  var errorBox = document.getElementById('error-box');
+  if (results) results.style.display = 'none';
+  if (preview) preview.innerHTML = '';
+  if (errorBox) errorBox.style.display = 'none';
+  spnAllRows = [];
+}
+
+function spnEscHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function spnCsvEscape(v) {
+  if (v == null) return '';
+  var s = String(v).replace(/"/g,'""');
+  if (s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0) return '"' + s + '"';
+  return s;
+}
+
+function spnResearchToCSV(r) {
+  if (!r) return '';
+  var parts = [];
+  for (var i = 0; i < SPN_RESEARCH_LABELS.length; i++) {
+    var key = SPN_RESEARCH_LABELS[i][0];
+    var lbl = SPN_RESEARCH_LABELS[i][1];
+    if (r[key]) parts.push(lbl + ': ' + r[key]);
+  }
+  return parts.join(' | ');
+}
+</script>
+</body>
+</html>
